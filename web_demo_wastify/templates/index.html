@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WASTIFY | Demo Pengolahan Citra</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/">WASTIFY</a>
+      <span class="local-badge">Demo lokal</span>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="intro">
+      <p class="eyebrow">PENGOLAHAN CITRA SAMPAH</p>
+      <h1>Lihat setiap tahap pengolahan foto</h1>
+      <p class="intro-copy">Unggah satu foto untuk melihat praproses, segmentasi, fitur tekstur, dan respons konvolusi.</p>
+    </section>
+
+    <section class="upload-card" aria-labelledby="upload-title">
+      <div>
+        <p class="eyebrow">MULAI ANALISIS</p>
+        <h2 id="upload-title">Pilih foto sampah</h2>
+        <p class="muted">Format JPG, PNG, BMP, atau WEBP. Ukuran maksimum 16 MB.</p>
+      </div>
+      <form method="post" enctype="multipart/form-data" class="upload-form">
+        <label for="kelas">Kelas sampah</label>
+        <select id="kelas" name="kelas" required>
+          {% for kelas in kelas_list %}
+          <option value="{{ kelas }}" {% if kelas == selected_class %}selected{% endif %}>{{ kelas|capitalize }}</option>
+          {% endfor %}
+        </select>
+        <label for="foto">Foto</label>
+        <input id="foto" name="foto" type="file" accept="image/*" required>
+        <button type="submit">Proses foto</button>
+      </form>
+      {% if error %}
+      <p class="message error" role="alert">{{ error }}</p>
+      {% endif %}
+    </section>
+
+    {% if result %}
+    <div class="result-heading">
+      <div>
+        <p class="eyebrow">HASIL ANALISIS</p>
+        <h2>{{ result.nama_file }}</h2>
+      </div>
+      <span class="class-tag">{{ result.kelas|capitalize }}</span>
+    </div>
+
+    <section class="result-section">
+      <div class="section-heading">
+        <span class="step-number">01</span>
+        <div>
+          <h2>Praproses</h2>
+          <p>Perbandingan citra asli dan tahapan praproses.</p>
+        </div>
+      </div>
+      <div class="image-grid preprocess-grid">
+        {% for panel in result.praproses %}
+        <article class="image-card">
+          <div class="image-frame">
+            <img src="{{ panel.gambar }}" alt="{{ panel.nama }} untuk {{ result.nama_file }}">
+          </div>
+          <div class="image-caption">
+            <h3>{{ panel.nama }}</h3>
+            <p>{{ panel.deskripsi }}</p>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="result-section">
+      <div class="section-heading">
+        <span class="step-number">02</span>
+        <div>
+          <h2>Segmentasi</h2>
+          <p>Mask, objek terpilih, overlay, dan median latar dalam ruang warna LAB.</p>
+        </div>
+      </div>
+      <div class="image-grid">
+        {% for panel in result.segmentasi %}
+        <article class="image-card">
+          <div class="image-frame">
+            <img src="{{ panel.gambar }}" alt="{{ panel.nama }} segmentasi {{ result.nama_file }}">
+          </div>
+          <div class="image-caption">
+            <h3>{{ panel.nama }}</h3>
+            <p>{{ panel.deskripsi }}</p>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      <div class="metrics-card">
+        <h3>Median latar (LAB)</h3>
+        <div class="median-values">
+          {% for item in result.median_latar %}
+          <div class="median-value">
+            <span>{{ item.nama }}</span>
+            <strong>{{ "%.2f"|format(item.nilai) }}</strong>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="result-section">
+      <div class="section-heading">
+        <span class="step-number">03</span>
+        <div>
+          <h2>Ekstraksi GLCM</h2>
+          <p>Rata-rata fitur tekstur dari empat arah, dihitung pada area objek.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Fitur</th><th>Nilai</th></tr>
+          </thead>
+          <tbody>
+            {% for item in result.glcm %}
+            <tr><td>{{ item.nama }}</td><td>{{ "%.6f"|format(item.nilai) }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="result-section">
+      <div class="section-heading">
+        <span class="step-number">04</span>
+        <div>
+          <h2>Konvolusi</h2>
+          <p>Feature map dinormalisasi untuk tampilan; nilai rata-rata adalah respons absolut pada piksel objek.</p>
+        </div>
+      </div>
+      <div class="image-grid">
+        {% for panel in result.konvolusi %}
+        <article class="image-card">
+          <div class="image-frame">
+            <img src="{{ panel.gambar }}" alt="Feature map {{ panel.nama }} untuk {{ result.nama_file }}">
+          </div>
+          <div class="image-caption">
+            <h3>{{ panel.nama }}</h3>
+            <p>{{ panel.deskripsi }}</p>
+            <p class="average">Rata-rata absolut: <strong>{{ "%.4f"|format(panel.rata_rata) }}</strong></p>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <footer class="footer">
+      Demo ini berjalan di komputer lokal. Foto tidak dikirim ke layanan online.
+    </footer>
+  </main>
+</body>
+</html>
